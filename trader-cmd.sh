@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# trader setup | details | status | login | logs | trades | live on|off | update | restart
+# trader setup | details | domain NAME | status | login | logs | trades | live on|off | update | restart
 APP=/opt/upstox-trader
 setv() { # set KEY=VALUE in .env without printing it
   if grep -q "^$1=" $APP/.env; then
@@ -27,6 +27,14 @@ case "${1:-status}" in
            echo "saved and restarted"; grep -E '^LIVE=' $APP/.env
            sleep 8; tail -n 4 $APP/state/trader.log ;;
   details) cat $APP/state/upstox-app-details.txt ;;
+  domain)  D="${2:-}"; [ -z "$D" ] && { echo "use: trader domain trader.example.com"; exit 1; }
+           IP=$(curl -4 -fsS https://api.ipify.org || hostname -I | awk '{print $1}')
+           printf '%s {\n    handle /upstox/* {\n        reverse_proxy 127.0.0.1:8787\n    }\n    respond "ok" 200\n}\n' "$D" > /etc/caddy/Caddyfile
+           systemctl restart caddy
+           printf 'Put these in your Upstox developer app (account.upstox.com/developer/apps):\n  Static IP:             %s\n  Redirect URL:          https://%s/upstox/callback\n  Notifier webhook URL:  https://%s/upstox/notify\n' "$IP" "$D" "$D" > $APP/state/upstox-app-details.txt
+           echo "Secure address switched to https://$D (certificate is fetched within a minute)."
+           sleep 20; curl -s -m 15 "https://$D/upstox/" && echo || echo "not answering yet - wait a minute and try: curl https://$D/upstox/"
+           cat $APP/state/upstox-app-details.txt ;;
   status)  systemctl --no-pager status upstox-trader | head -5
            grep -E '^LIVE=' $APP/.env; tail -n 8 $APP/state/trader.log ;;
   login)   cd $APP && $APP/venv/bin/python trader.py login ;;
@@ -43,5 +51,5 @@ case "${1:-status}" in
            install -m 755 $APP/trader-cmd.sh /usr/local/bin/trader
            systemctl restart upstox-trader; echo "updated and restarted" ;;
   restart) systemctl restart upstox-trader; echo restarted ;;
-  *)       echo "use: trader setup | details | status | login | logs | trades | live on|off | update | restart" ;;
+  *)       echo "use: trader setup | details | domain NAME | status | login | logs | trades | live on|off | update | restart" ;;
 esac
