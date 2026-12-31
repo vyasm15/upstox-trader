@@ -79,8 +79,11 @@ def tg(text):
     if not (TG_TOKEN and TG_CHAT):
         return
     try:
-        requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
-                      data={"chat_id": TG_CHAT, "text": text, "parse_mode": "HTML"}, timeout=15)
+        r = requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
+                          data={"chat_id": TG_CHAT, "text": text, "parse_mode": "HTML"}, timeout=15)
+        j = r.json()
+        if not j.get("ok"):
+            log("telegram refused the message:", j.get("description"), "- check TELEGRAM_TOKEN / TELEGRAM_CHAT_ID")
     except Exception as e:
         log("telegram failed", e)
 

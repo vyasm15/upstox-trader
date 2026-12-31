@@ -19,11 +19,13 @@ case "${1:-status}" in
            read -r -s -p "Telegram bot token (hidden, same as GitHub): " TT < /dev/tty; echo
            read -r -p "Telegram chat id [573773068]: " TC < /dev/tty
            read -r -p "LIVE trading with real orders? type yes or no [no]: " LV < /dev/tty
+           echo "lengths entered: API key ${#K} (usually 36), API secret ${#S}, Telegram token ${#TT} (usually about 46)"
            setv UPSTOX_API_KEY "$K"; setv UPSTOX_API_SECRET "$S"; setv TELEGRAM_TOKEN "$TT"
            setv TELEGRAM_CHAT_ID "${TC:-573773068}"
            if [ "${LV:-no}" = "yes" ]; then setv LIVE true; else setv LIVE false; fi
            chmod 600 $APP/.env; systemctl restart upstox-trader
-           echo "saved and restarted"; grep -E '^LIVE=' $APP/.env ;;
+           echo "saved and restarted"; grep -E '^LIVE=' $APP/.env
+           sleep 8; tail -n 4 $APP/state/trader.log ;;
   details) cat $APP/state/upstox-app-details.txt ;;
   status)  systemctl --no-pager status upstox-trader | head -5
            grep -E '^LIVE=' $APP/.env; tail -n 8 $APP/state/trader.log ;;
