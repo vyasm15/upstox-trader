@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # One-time setup on the VPS (Ubuntu/Debian). Run as root:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/vyasm15/upstox-trader/main/install.sh)
+# NONINTERACTIVE=1 installs without questions (keys are added later with: trader setup)
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
 APP=/opt/upstox-trader
 GH=https://github.com/vyasm15
 
@@ -21,6 +23,7 @@ for r in upstox-trader pitchfan fibo-scanner; do
   d=/opt/$r
   if [ -d "$d/.git" ]; then git -C "$d" pull -q --ff-only; else git clone -q "$GH/$r" "$d"; fi
 done
+mkdir -p $APP/state
 python3 -m venv $APP/venv
 $APP/venv/bin/pip install -q -r $APP/requirements.txt
 
@@ -40,29 +43,13 @@ if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow 80/t
 systemctl enable -q caddy && systemctl restart caddy
 
 if [ ! -f $APP/.env ]; then
-  echo
-  echo "=================================================================="
-  echo " Now create your Upstox developer app (account.upstox.com/developer/apps) with:"
-  echo "   Static IP:             $IP"
-  echo "   Redirect URL:          https://$DOMAIN/upstox/callback"
-  echo "   Notifier webhook URL:  https://$DOMAIN/upstox/notify"
-  echo " Then come back here and paste its API key and secret."
-  echo "=================================================================="
-  echo
-  echo "== Your settings (typed here, saved only on this server in $APP/.env)"
-  read -r -p "Upstox API key: " K < /dev/tty
-  read -r -s -p "Upstox API secret (hidden): " S < /dev/tty; echo
-  read -r -s -p "Telegram bot token (hidden, same as GitHub): " TT < /dev/tty; echo
-  read -r -p "Telegram chat id [573773068]: " TC < /dev/tty; TC=${TC:-573773068}
-  read -r -p "Start with LIVE trading (real orders)? type yes or no [no]: " LV < /dev/tty
-  [ "${LV:-no}" = "yes" ] && LIVE=true || LIVE=false
-  cat > $APP/.env <<EOF
-UPSTOX_API_KEY=$K
-UPSTOX_API_SECRET=$S
-TELEGRAM_TOKEN=$TT
-TELEGRAM_CHAT_ID=$TC
+  cat > $APP/.env <<ENVEOF
+UPSTOX_API_KEY=
+UPSTOX_API_SECRET=
+TELEGRAM_TOKEN=
+TELEGRAM_CHAT_ID=573773068
 # true = real orders on your Upstox account; false = paper trades (Telegram only)
-LIVE=$LIVE
+LIVE=false
 TRADE_VALUE=100000
 TARGET_PCT=0.5
 MAX_TRADES=10
@@ -71,9 +58,15 @@ TRADE_FIBO=15m,1H
 TRADE_PITCHFAN=HIGH,LOW
 PITCHFAN_DIR=/opt/pitchfan
 FIBO_DIR=/opt/fibo-scanner
-EOF
+ENVEOF
   chmod 600 $APP/.env
 fi
+cat > $APP/state/upstox-app-details.txt <<DETEOF
+Put these in your Upstox developer app (account.upstox.com/developer/apps):
+  Static IP:             $IP
+  Redirect URL:          https://$DOMAIN/upstox/callback
+  Notifier webhook URL:  https://$DOMAIN/upstox/notify
+DETEOF
 
 cat > /etc/systemd/system/upstox-trader.service <<EOF
 [Unit]
@@ -92,19 +85,17 @@ StandardError=append:$APP/state/trader.log
 [Install]
 WantedBy=multi-user.target
 EOF
-mkdir -p $APP/state
 install -m 755 $APP/trader-cmd.sh /usr/local/bin/trader
 systemctl daemon-reload
 systemctl enable -q upstox-trader
 systemctl restart upstox-trader
 
 echo
-echo "=================================================================="
-echo " Installed. Put these in your Upstox developer app (account.upstox.com/developer/apps):"
-echo "   Static IP:             $IP"
-echo "   Redirect URL:          https://$DOMAIN/upstox/callback"
-echo "   Notifier webhook URL:  https://$DOMAIN/upstox/notify"
+cat $APP/state/upstox-app-details.txt
+if [ "${NONINTERACTIVE:-0}" != "1" ] && [ -e /dev/tty ]; then
+  echo
+  echo "Create the Upstox app with the values above, then enter its keys:"
+  /usr/local/bin/trader setup || true
+fi
 echo
-echo " Check it works:   curl https://$DOMAIN/upstox/   (should say the trader is running)"
-echo " Daily use:        trader status | trader login | trader logs | trader live on|off | trader update"
-echo "=================================================================="
+echo " Daily use:  trader status | trader login | trader logs | trader trades | trader live on|off | trader update"

@@ -39,6 +39,8 @@ Every alert, fill, target and problem goes to Telegram. All trades are saved in 
 ## Commands on the VPS
 | Command | What it does |
 |---|---|
+| `trader setup` | enter or change your Upstox API key and secret, Telegram token and LIVE on/off |
+| `trader details` | show the static IP and web links for your Upstox app |
 | `trader status` | is it running, LIVE on/off, last log lines |
 | `trader login` | ask Upstox for a new login approval now |
 | `trader logs` | live log (Ctrl+C to stop) |

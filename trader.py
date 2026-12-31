@@ -288,8 +288,8 @@ def check(watch, prices, key_tick, api, day):
 def main():
     log(f"live trader starting · LIVE={LIVE} · value {TRADE_VALUE:,.0f} · target {TARGET_PCT}% · "
         f"max {MAX_TRADES}/day · no new trades after {NO_NEW_AFTER[0]:02d}:{NO_NEW_AFTER[1]:02d}")
-    if not (API_KEY and API_SECRET):
-        log("UPSTOX_API_KEY / UPSTOX_API_SECRET missing in .env"); sys.exit(1)
+    while not (API_KEY and API_SECRET):
+        log("Upstox keys not set yet - run: trader setup"); time.sleep(600)
     start_webhook()
     key_tick, inst_day = {}, None
     watch, last_refresh, reminded = [], 0, None
