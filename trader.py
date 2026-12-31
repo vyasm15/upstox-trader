@@ -323,7 +323,7 @@ def main():
             tok = read_token()
             if not tok:
                 time.sleep(10); continue
-            api = Upstox(tok)
+            api = Upstox(tok, cfg("ALGO_NAME", ""))
             if time.time() - last_refresh > 60:
                 for r in (PITCH_REPO, FIBO_REPO):
                     git_pull(r)

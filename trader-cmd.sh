@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# trader setup | details | domain NAME | status | login | logs | trades | live on|off | update | restart
+# trader setup | details | domain NAME | status | login | logs | trades | live on|off | algo NAME | update | restart
 APP=/opt/upstox-trader
 setv() { # set KEY=VALUE in .env without printing it
   if grep -q "^$1=" $APP/.env; then
@@ -50,6 +50,8 @@ case "${1:-status}" in
            $APP/venv/bin/pip install -q -r $APP/requirements.txt
            install -m 755 $APP/trader-cmd.sh /usr/local/bin/trader
            systemctl restart upstox-trader; echo "updated and restarted" ;;
+  algo)    [ -n "${2:-}" ] || { echo "use: trader algo NAME   (the Algo Name from Upstox My Apps)"; exit 1; }
+           setv ALGO_NAME "$2"; systemctl restart upstox-trader; echo "Algo Name saved and restarted" ;;
   restart) systemctl restart upstox-trader; echo restarted ;;
-  *)       echo "use: trader setup | details | domain NAME | status | login | logs | trades | live on|off | update | restart" ;;
+  *)       echo "use: trader setup | details | domain NAME | status | login | logs | trades | live on|off | algo NAME | update | restart" ;;
 esac

@@ -44,7 +44,8 @@ def load_instruments():
 
 
 class Upstox:
-    def __init__(self, token):
+    def __init__(self, token, algo_name=""):
+        self.algo_name = (algo_name or "").strip()
         self.h = {"Authorization": f"Bearer {token}", "Accept": "application/json",
                   "Content-Type": "application/json"}
 
@@ -75,7 +76,10 @@ class Upstox:
                 "is_amo": False, "slice": False}
         if order_type == "MARKET":
             body["market_protection"] = -1           # automatic protection (required for API market orders)
-        r = requests.post(f"{HFT}/v3/order/place", headers=self.h, json=body, timeout=10)
+        h = dict(self.h)
+        if self.algo_name:                           # Algo Name from Upstox My Apps, if one is set there
+            h["X-Algo-Name"] = self.algo_name
+        r = requests.post(f"{HFT}/v3/order/place", headers=h, json=body, timeout=10)
         ids = self._json(r).get("data", {}).get("order_ids") or []
         if not ids:
             raise UpstoxError(f"no order id returned: {r.text[:200]}")
