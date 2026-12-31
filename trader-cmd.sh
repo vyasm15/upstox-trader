@@ -11,7 +11,9 @@ open(f, "w").write("\n".join(f"{k}={v}" if l.startswith(k + "=") else l for l in
 PY
   else echo "$1=$2" >> $APP/.env; fi; }
 case "${1:-status}" in
-  setup)   cat $APP/state/upstox-app-details.txt; echo
+  setup)   for r in upstox-trader pitchfan fibo-scanner; do git -C /opt/$r pull -q --ff-only; done
+           install -m 755 $APP/trader-cmd.sh /usr/local/bin/trader
+           cat $APP/state/upstox-app-details.txt; echo
            read -r -p "Upstox API key: " K < /dev/tty
            read -r -s -p "Upstox API secret (hidden): " S < /dev/tty; echo
            read -r -s -p "Telegram bot token (hidden, same as GitHub): " TT < /dev/tty; echo
