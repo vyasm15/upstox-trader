@@ -4,7 +4,14 @@ import io
 import json
 import time
 
+import socket
+
 import requests
+import urllib3.util.connection as _conn
+
+# Upstox allows orders only from the registered IPv4 address (82.112.238.100).
+# The server also has IPv6, which Upstox sees as a different address, so all calls go over IPv4.
+_conn.allowed_gai_family = lambda: socket.AF_INET
 
 BASE = "https://api.upstox.com"
 HFT = "https://api-hft.upstox.com"

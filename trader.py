@@ -240,6 +240,10 @@ def act(api, s, price, key_tick, day):
     try:
         oid = api.place(ikey, side, qty, "MARKET", 0, tag=f"{s['pattern']}-{s['tf']}")
     except Exception as e:
+        day["trades"] -= 1                           # no position was opened, so it does not use up a trade
+        if sym in day["symbols"]:
+            day["symbols"].remove(sym)
+        save_day(day)
         tg(head + f"\n❌ Entry order failed: {e}")
         record({"time": t.isoformat(), "mode": "LIVE", "pattern": s["pattern"], "tf": s["tf"], "symbol": sym,
                 "side": side, "grade": s["grade"], "level": round(s["level"], 2), "ltp": price, "qty": qty,
